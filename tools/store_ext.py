@@ -18,6 +18,8 @@ from owner_report import FinDay
 from recon import BankLine, PmsCharge, StripePayment
 from fnb_audit import PosItemRow, PosSaleRow
 
+from core.store import sql_name
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS fin_daily (
   date TEXT PRIMARY KEY, revenue_rooms REAL DEFAULT 0, revenue_fnb REAL DEFAULT 0,
@@ -60,7 +62,7 @@ def migrate(store) -> None:
 
 
 def _count(store, table: str) -> int:
-    row = store.db.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
+    row = store.db.execute(f"SELECT COUNT(*) AS n FROM {sql_name(table)}").fetchone()
     return row["n"] if row else 0
 
 
@@ -288,7 +290,7 @@ def import_recon_window_csv(store, imports_dir: Path, window_days: int = 7) -> d
         return (date.fromisoformat(d[:10]) - anchor).days
 
     for table in ("fin_bank_lines", "fin_stripe_payments", "fin_pms_charges"):
-        store.db.execute(f"DELETE FROM {table}")
+        store.db.execute(f"DELETE FROM {sql_name(table)}")
     for r in bank_rows:
         d = str(_row_get(r, "date"))[:10]
         store.db.execute(
